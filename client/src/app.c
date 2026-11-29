@@ -26,13 +26,11 @@ struct mach_app_t {
 
 /* event handling callback functions */
 void mach_app_on_keydown(char c, void *userdata) {
-
+    mach_app_t *app = (mach_app_t*)userdata;
+    mach_text_edit_on_keydown(app->text_edit, c);
 }
 
 void mach_app_on_keyup(char c, void *userdata) {
-    mach_app_t *app = (mach_app_t*)userdata;
-    mach_logger_log(app->logger, MACH_LOG_INFO, "Key up: %c",
-            c);
 }
 
 mach_app_t *mach_app_create() {
@@ -71,8 +69,8 @@ mach_app_t *mach_app_create() {
             "Window created successfully");
 
     /* set event handlers */
-    mach_window_keyup_callback(app->window, app,
-            mach_app_on_keyup);
+    mach_window_keydown_callback(app->window, app,
+            mach_app_on_keydown);
 
     /* before creating the renderer, we need to get the actual, usable
        rendering width and height, mostly for Apple Retina screens */
@@ -116,8 +114,8 @@ mach_app_t *mach_app_create() {
 
     /* UI object creation */
 
-    app->text_edit = mach_text_edit_create(200, 400, true,
-            512, 500, 300);
+    app->text_edit = mach_text_edit_create(app->test_font, 200,
+            400, true, 512, 500, 300);
 
     app->tbheader = mach_table_header_create(app->logger,
             app->renderer);
@@ -134,7 +132,8 @@ void mach_app_run(mach_app_t *self) {
 
         /* draw the objects on the back buffer */
         mach_renderer_draw(self->renderer);
-        mach_text_edit_update(self->text_edit);
+        mach_text_edit_update(self->text_edit,
+                mach_renderer_get_projection(self->renderer));
 
         /* swap the buffers to render the objects */
         mach_window_swap_buffers(self->window);
