@@ -10,6 +10,7 @@
 #include "include/font_lib.h"
 #include "include/font.h"
 #include "include/text.h"
+#include "include/text_edit.h"
 
 #include "table/include/header.h"
 
@@ -19,9 +20,20 @@ struct mach_app_t {
     mach_renderer_t *renderer;
     mach_font_lib_t *font_lib;
     mach_font_t *test_font;
-    mach_text_t *test_text;
     mach_table_header_t *tbheader;
+    mach_text_edit_t *text_edit;
 };
+
+/* event handling callback functions */
+void mach_app_on_keydown(char c, void *userdata) {
+
+}
+
+void mach_app_on_keyup(char c, void *userdata) {
+    mach_app_t *app = (mach_app_t*)userdata;
+    mach_logger_log(app->logger, MACH_LOG_INFO, "Key up: %c",
+            c);
+}
 
 mach_app_t *mach_app_create() {
     mach_app_t *app = malloc(sizeof(mach_app_t));
@@ -57,6 +69,10 @@ mach_app_t *mach_app_create() {
 
     mach_logger_log(app->logger, MACH_LOG_INFO,
             "Window created successfully");
+
+    /* set event handlers */
+    mach_window_keyup_callback(app->window, app,
+            mach_app_on_keyup);
 
     /* before creating the renderer, we need to get the actual, usable
        rendering width and height, mostly for Apple Retina screens */
@@ -100,8 +116,8 @@ mach_app_t *mach_app_create() {
 
     /* UI object creation */
 
-    app->test_text = mach_text_create(app->test_font, 100,
-            500, "Hello world!");
+    app->text_edit = mach_text_edit_create(200, 400, true,
+            512, 500, 300);
 
     app->tbheader = mach_table_header_create(app->logger,
             app->renderer);
@@ -118,8 +134,7 @@ void mach_app_run(mach_app_t *self) {
 
         /* draw the objects on the back buffer */
         mach_renderer_draw(self->renderer);
-        mach_text_render(self->test_text, 0xFFFFFF,
-                mach_renderer_get_projection(self->renderer));
+        mach_text_edit_update(self->text_edit);
 
         /* swap the buffers to render the objects */
         mach_window_swap_buffers(self->window);

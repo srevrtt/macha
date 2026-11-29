@@ -47,7 +47,7 @@ mach_text_edit_t *mach_text_edit_create(int x, int y, int multi_line,
 
 void mach_text_edit_update(mach_text_edit_t *self) {
     if (self->selected) {
-        // TODO
+        
     }
 }
 

@@ -1,3 +1,4 @@
+#include <AppKit/AppKit.h>
 #define GL_SILENCE_DEPRECATION
 
 #include <stdlib.h>
@@ -9,12 +10,21 @@
 #include "include/logger.h"
 #include "include/mac_window.h"
 
+#define MAX_KEYS_PRESSED_SIZE 64
+
 /* global variables */
+// TODO: use less of these
 static int g_macWindowShouldClose = 0;
+static void (*g_macWindowKeyDownCallback)(char, void*) = NULL;
+static void (*g_macWindowKeyUpCallback)(char, void*) = NULL;
 
 /* declarations */
 @interface MachaApplication:NSApplication
+
+@property (nonatomic, assign) void *eventUserData;
+
 - (void)run;
+
 @end
 
 @protocol MachaWindowProtocol <NSWindowDelegate>
@@ -22,6 +32,9 @@ static int g_macWindowShouldClose = 0;
 @end
 
 @interface MachaWindowDelegate:NSObject<MachaWindowProtocol>
+@end
+
+@interface MachaContentView : NSView
 @end
 
 /* implementations */
@@ -46,9 +59,45 @@ static int g_macWindowShouldClose = 0;
 }
 @end
 
-/* now time for some regular C... */
+@implementation MachaContentView
+
+- (BOOL)acceptsFirstResponder {
+    return YES;
+}
+
+/* keyboard events */
+- (void)keyDown:(NSEvent *)event {
+    NSString *characters = [event charactersIgnoringModifiers];
+
+    if ([characters length] <= 0 || g_macWindowKeyDownCallback == NULL) {
+        [super keyDown:event];
+        return;
+    }
+
+    char key_char = (char)[characters characterAtIndex:0];
+    g_macWindowKeyDownCallback(key_char, [NSApp eventUserData]);
+
+    [super keyDown:event];
+}
+
+- (void)keyUp:(NSEvent *)event {
+    NSString *characters = [event charactersIgnoringModifiers];
+
+    if ([characters length] <= 0 || g_macWindowKeyUpCallback == NULL) {
+        [super keyUp:event];
+        return;
+    }
+
+    char key_char = (char)[characters characterAtIndex:0];
+    g_macWindowKeyUpCallback(key_char, [NSApp eventUserData]);
+
+    [super keyUp:event];
+}
+
+@end
+
+/* now time for some "regular" C... */
 struct mach_mac_window_t {
-    void *window;
     NSWindow *ns_window;
     NSOpenGLContext *ns_glctx;
 };
@@ -94,10 +143,34 @@ mach_mac_window_t *mach_mac_window_create(mach_logger_t *logger, int width,
         [window->ns_window makeKeyAndOrderFront:nil];
         [window->ns_window orderFrontRegardless];
 
-        window->window = (void*)window->ns_window;
+        /* set out custom content view */
+        MachaContentView *view = [[MachaContentView alloc]
+                        initWithFrame:window->ns_window.contentView.bounds];
+        window->ns_window.contentView = view;
+
+        /* direct keyboard focus to the content view */
+        [window->ns_window makeFirstResponder:window->ns_window.contentView];
   }
 
     return window;
+}
+
+void mach_mac_window_keydown_callback(mach_mac_window_t *window,
+        void *userdata, void (*fn)(char, void*)) {
+    if (fn) {
+        MachaApplication *app = (MachaApplication*)NSApp;
+        [app setEventUserData:userdata];
+
+        g_macWindowKeyDownCallback = fn;
+    }
+}
+
+void mach_mac_window_keyup_callback(mach_mac_window_t *window,
+        void *userdata, void (*fn)(char, void*)) {
+    if (fn) {
+        [NSApp setEventUserData:userdata];
+        g_macWindowKeyUpCallback = fn;
+    }
 }
 
 /* creates and initializes an OpenGL 3.2 Core context for the window */

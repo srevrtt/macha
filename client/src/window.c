@@ -34,6 +34,20 @@ mach_window_t *mach_window_create(mach_logger_t *logger, int width, int height, 
     return window;
 }
 
+void mach_window_keydown_callback(mach_window_t *self, void *userdata,
+        void (*fn)(char, void*)) {
+#if defined(__APPLE__) && defined(__MACH__)
+    mach_mac_window_keydown_callback(self->handle, userdata, fn);
+#endif
+}
+
+void mach_window_keyup_callback(mach_window_t *self, void *userdata,
+        void (*fn)(char, void*)) {
+#if defined(__APPLE__) && defined(__MACH__)
+    mach_mac_window_keyup_callback(self->handle, userdata, fn);
+#endif
+}
+
 int mach_window_should_close(mach_window_t *self) {
     return self->should_close;
 }
