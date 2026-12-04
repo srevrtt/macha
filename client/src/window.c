@@ -35,14 +35,14 @@ mach_window_t *mach_window_create(mach_logger_t *logger, int width, int height, 
 }
 
 void mach_window_keydown_callback(mach_window_t *self, void *userdata,
-        void (*fn)(char, void*)) {
+        void (*fn)(char, mach_keycode_t, void*)) {
 #if defined(__APPLE__) && defined(__MACH__)
     mach_mac_window_keydown_callback(self->handle, userdata, fn);
 #endif
 }
 
 void mach_window_keyup_callback(mach_window_t *self, void *userdata,
-        void (*fn)(char, void*)) {
+        void (*fn)(char, mach_keycode_t, void*)) {
 #if defined(__APPLE__) && defined(__MACH__)
     mach_mac_window_keyup_callback(self->handle, userdata, fn);
 #endif

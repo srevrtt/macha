@@ -1,10 +1,10 @@
-#include <AppKit/AppKit.h>
 #define GL_SILENCE_DEPRECATION
 
 #include <stdlib.h>
 
 #import <Foundation/Foundation.h>
 #import <OpenGL/gl3.h>
+#import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 
 #include "include/logger.h"
@@ -15,8 +15,8 @@
 /* global variables */
 // TODO: use less of these
 static int g_macWindowShouldClose = 0;
-static void (*g_macWindowKeyDownCallback)(char, void*) = NULL;
-static void (*g_macWindowKeyUpCallback)(char, void*) = NULL;
+static void (*g_macWindowKeyDownCallback)(char, mach_keycode_t, void*) = NULL;
+static void (*g_macWindowKeyUpCallback)(char, mach_keycode_t, void*) = NULL;
 
 /* declarations */
 @interface MachaApplication:NSApplication
@@ -70,14 +70,23 @@ static void (*g_macWindowKeyUpCallback)(char, void*) = NULL;
     NSString *characters = [event charactersIgnoringModifiers];
 
     if ([characters length] <= 0 || g_macWindowKeyDownCallback == NULL) {
-        [super keyDown:event];
         return;
     }
 
-    char key_char = (char)[characters characterAtIndex:0];
-    g_macWindowKeyDownCallback(key_char, [NSApp eventUserData]);
+    unichar key_char = [characters characterAtIndex:0];
+    mach_keycode_t keycode = MACH_KC_NONE;
 
-    //[super keyDown:event];
+    if (key_char > 0x7F) {
+        if (event.keyCode == kVK_LeftArrow) keycode = MACH_KC_LEFT_ARROW;
+        else if (event.keyCode == kVK_RightArrow) keycode = MACH_KC_RIGHT_ARROW;
+        else if (event.keyCode == kVK_UpArrow) keycode = MACH_KC_UP_ARROW;
+        else if (event.keyCode == kVK_DownArrow) keycode = MACH_KC_DOWN_ARROW;
+        else keycode = MACH_KC_UNKNOWN;
+
+        key_char = -1;
+    }
+
+    g_macWindowKeyDownCallback((char)key_char, keycode, [NSApp eventUserData]);
 }
 
 - (void)keyUp:(NSEvent *)event {
@@ -88,10 +97,20 @@ static void (*g_macWindowKeyUpCallback)(char, void*) = NULL;
         return;
     }
 
-    char key_char = (char)[characters characterAtIndex:0];
-    g_macWindowKeyUpCallback(key_char, [NSApp eventUserData]);
+    unichar key_char = [characters characterAtIndex:0];
+    mach_keycode_t keycode = MACH_KC_NONE;
 
-    //[super keyUp:event];
+    if (key_char > 0x7F) {
+        if (event.keyCode == kVK_LeftArrow) keycode = MACH_KC_LEFT_ARROW;
+        else if (event.keyCode == kVK_RightArrow) keycode = MACH_KC_RIGHT_ARROW;
+        else if (event.keyCode == kVK_UpArrow) keycode = MACH_KC_UP_ARROW;
+        else if (event.keyCode == kVK_DownArrow) keycode = MACH_KC_DOWN_ARROW;
+        else keycode = MACH_KC_UNKNOWN;
+
+        key_char = -1;
+    }
+
+    g_macWindowKeyUpCallback((char)key_char, keycode, [NSApp eventUserData]);
 }
 
 @end
@@ -156,7 +175,7 @@ mach_mac_window_t *mach_mac_window_create(mach_logger_t *logger, int width,
 }
 
 void mach_mac_window_keydown_callback(mach_mac_window_t *window,
-        void *userdata, void (*fn)(char, void*)) {
+        void *userdata, void (*fn)(char, mach_keycode_t, void*)) {
     if (fn) {
         MachaApplication *app = (MachaApplication*)NSApp;
         [app setEventUserData:userdata];
@@ -166,7 +185,7 @@ void mach_mac_window_keydown_callback(mach_mac_window_t *window,
 }
 
 void mach_mac_window_keyup_callback(mach_mac_window_t *window,
-        void *userdata, void (*fn)(char, void*)) {
+        void *userdata, void (*fn)(char, mach_keycode_t, void*)) {
     if (fn) {
         [NSApp setEventUserData:userdata];
         g_macWindowKeyUpCallback = fn;

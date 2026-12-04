@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
@@ -61,12 +62,13 @@ mach_text_edit_t *mach_text_edit_create(mach_font_t *font, int x, int y,
     return self;
 }
 
-void mach_text_edit_on_keydown(mach_text_edit_t *self, char k) {
-    if (self->selected) {
+void mach_text_edit_on_keydown(mach_text_edit_t *self, mach_keycode_t kc,
+        char c) {
+    if (self->selected && kc != MACH_KC_UNKNOWN) {
         int current = self->current_line;
 
         /* backspace character */
-        if (k == 0x7f && self->text_len[self->current_line] > 1) {
+        if (c == 0x7f && self->text_len[self->current_line] > 1) {
             self->text_len[current]--;
             self->lines_text[current][self->text_len[current]] = '\0';
 
@@ -76,15 +78,26 @@ void mach_text_edit_on_keydown(mach_text_edit_t *self, char k) {
         }
 
         /* newline */
-        if (k == 0x0d && self->multi_line) {
+        if (c == MACH_KC_ENTER && self->multi_line) {
             // TODO
 
             return;
         }
 
+        /* left arrow key */
+        if (kc == MACH_KC_LEFT_ARROW) {
+            printf("Left arrow pressed\n");
+            return;
+        }
+
+        /* make sure the key is indeed a character */
+        if (kc != MACH_KC_NONE) {
+            return;
+        }
+
         /* first, update the text buffer */
         if (self->text_len[current] < self->max_text_len) {
-            self->lines_text[current][self->text_len[current]++] = k;
+            self->lines_text[current][self->text_len[current]++] = c;
             self->lines_text[current][self->text_len[current]] = '\0';
         }
 

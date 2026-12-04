@@ -25,12 +25,12 @@ struct mach_app_t {
 };
 
 /* event handling callback functions */
-void mach_app_on_keydown(char c, void *userdata) {
+void mach_app_on_keydown(char c, mach_keycode_t kc, void *userdata) {
     mach_app_t *app = (mach_app_t*)userdata;
-    mach_text_edit_on_keydown(app->text_edit, c);
+    mach_text_edit_on_keydown(app->text_edit, kc, c);
 }
 
-void mach_app_on_keyup(char c, void *userdata) {
+void mach_app_on_keyup(char c, mach_keycode_t kc, void *userdata) {
 }
 
 mach_app_t *mach_app_create() {
