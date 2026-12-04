@@ -77,7 +77,7 @@ static void (*g_macWindowKeyUpCallback)(char, void*) = NULL;
     char key_char = (char)[characters characterAtIndex:0];
     g_macWindowKeyDownCallback(key_char, [NSApp eventUserData]);
 
-    [super keyDown:event];
+    //[super keyDown:event];
 }
 
 - (void)keyUp:(NSEvent *)event {
@@ -91,7 +91,7 @@ static void (*g_macWindowKeyUpCallback)(char, void*) = NULL;
     char key_char = (char)[characters characterAtIndex:0];
     g_macWindowKeyUpCallback(key_char, [NSApp eventUserData]);
 
-    [super keyUp:event];
+    //[super keyUp:event];
 }
 
 @end

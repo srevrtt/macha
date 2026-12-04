@@ -15,12 +15,15 @@ struct mach_text_edit_t {
 
     bool multi_line;
     bool selected;
-
-    char *text_buffer;
-    int text_len;
     int max_text_len;
 
     mach_text_t **lines;
+    char **lines_text;
+    int *text_len;
+
+    int num_lines;
+    int current_line;
+    int lines_size;
 };
 
 mach_text_edit_t *mach_text_edit_create(mach_font_t *font, int x, int y,
@@ -36,29 +39,57 @@ mach_text_edit_t *mach_text_edit_create(mach_font_t *font, int x, int y,
     self->multi_line = multi_line;
     self->selected = true;
 
-    self->text_buffer = malloc(max_text_len);
     self->text_len = 0;
+    self->num_lines = 1;
+    self->lines_size = 1;
+    self->current_line = 0;
 
     if (multi_line) {
-        self->lines = malloc(4 * sizeof(void*)); // start with 4 lines
-    } else {
-        self->lines = malloc(sizeof(void*));
+        self->lines_size = 4; // start with 4 lines
     }
 
+    self->lines = malloc(self->lines_size * sizeof(void*));
     self->lines[0] = mach_text_create(font, x, y, "");
+
+    self->lines_text = malloc(self->lines_size * sizeof(void*));
+    self->lines_text[0] = malloc(self->max_text_len);
+    self->lines_text[0][0] = '\0';
+
+    self->text_len = malloc(self->lines_size * sizeof(int));
+    self->text_len[0] = 0;
 
     return self;
 }
 
 void mach_text_edit_on_keydown(mach_text_edit_t *self, char k) {
     if (self->selected) {
-        /* first, update the text buffer */
-        if (self->text_len < self->max_text_len) {
-            self->text_buffer[self->text_len++] = k;
-            self->text_buffer[self->text_len] = '\0';
+        int current = self->current_line;
+
+        /* backspace character */
+        if (k == 0x7f && self->text_len[self->current_line] > 1) {
+            self->text_len[current]--;
+            self->lines_text[current][self->text_len[current]] = '\0';
+
+            mach_text_change(self->lines[0],
+                    self->lines_text[current]);
+            return;
         }
 
-        mach_text_change(self->lines[0], self->text_buffer);
+        /* newline */
+        if (k == 0x0d && self->multi_line) {
+            // TODO
+
+            return;
+        }
+
+        /* first, update the text buffer */
+        if (self->text_len[current] < self->max_text_len) {
+            self->lines_text[current][self->text_len[current]++] = k;
+            self->lines_text[current][self->text_len[current]] = '\0';
+        }
+
+        mach_text_change(self->lines[0],
+                self->lines_text[current]);
     }
 }
 
@@ -69,9 +100,42 @@ void mach_text_edit_update(mach_text_edit_t *self, mat4 projection) {
 /* note: this function does allocate the text buffer passed into it, so it can
    be NULL */
 void mach_text_edit_get_content(mach_text_edit_t *self, char *text, int *len) {
-    *len = strlen(self->text_buffer);
+    /* if multi-line, stitch the lines together and return that buffer */
+    if (self->multi_line) {
+        /* make a pass to determine the total length of the string */
+        int total_len = self->text_len[0];
+
+        for (int line = 1; line < self->num_lines; line++) {
+            /* add space for newline character (hence the +1) */
+            total_len += self->text_len[line] + 1;
+        }
+
+        *len = total_len;
+
+        /* next, allocate the buffer with space for null terminator */
+        int current_len = 0;
+        size_t size = (total_len + 1) * sizeof(char);
+        text = malloc(size);
+
+        /* finally, copy the first line, then make passes to copy the rest */
+        strncpy(text, self->lines_text[0], self->text_len[0]);
+
+        for (int line = 0; line < self->num_lines; line++) {
+            strncat(text, self->lines_text[line], self->text_len[line]);
+
+            /* add newline and the null terminator */
+            current_len += self->text_len[line];
+            text[current_len] = '\n';
+            text[current_len++] = '\0';
+        }
+
+        return;
+    }
+
+    /* if we're just copying one line, it's a lot simpler... */
+    *len = self->text_len[0];
     text = malloc(*len);
-    strncpy(text, self->text_buffer, self->max_text_len);
+    strncpy(text, self->lines_text[0], *len);
 }
 
 void mach_text_edit_destroy(mach_text_edit_t *self) {

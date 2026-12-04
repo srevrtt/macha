@@ -208,12 +208,16 @@ mach_font_t *mach_font_create(mach_font_lib_t *lib, mach_logger_t *logger,
 mach_char_info_t mach_font_get_char(mach_font_t *self, char c) {
     int i = c - 32;
 
+    mach_char_info_t info = {
+        .advance = 0
+    };
+
+    if (c < 126) {
+
     vec2 size = { self->sizes[i][0], self->sizes[i][1] };
     vec2 bearing = { self->bearings[i][0], self->bearings[i][1] };
 
-    mach_char_info_t info = {
-        .advance = self->advances[i]
-    };
+    info.advance = self->advances[i];
 
     glm_vec2_copy(size, info.size);
     glm_vec2_copy(bearing, info.bearing);
@@ -222,9 +226,11 @@ mach_char_info_t mach_font_get_char(mach_font_t *self, char c) {
     memcpy(info.vertex_data, self->vertex_data[i], 16 *
             sizeof(float));
 
-    info.index_data = malloc(6 * sizeof(unsigned int));
-    memcpy(info.index_data, self->atlas_indices, 6 *
-            sizeof(unsigned int));
+        info.index_data = malloc(6 * sizeof(unsigned int));
+        memcpy(info.index_data, self->atlas_indices, 6 *
+                sizeof(unsigned int));
+
+    }
 
     return info;
 }
