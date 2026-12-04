@@ -205,6 +205,12 @@ mach_font_t *mach_font_create(mach_font_lib_t *lib, mach_logger_t *logger,
     return font;
 }
 
+mach_font_info_t mach_font_get_info(mach_font_t *self) {
+    return (mach_font_info_t){
+        .max_glyph_height = self->atlas_size[1]
+    };
+}
+
 mach_char_info_t mach_font_get_char(mach_font_t *self, char c) {
     int i = c - 32;
 
@@ -213,17 +219,16 @@ mach_char_info_t mach_font_get_char(mach_font_t *self, char c) {
     };
 
     if (c < 126) {
+        vec2 size = { self->sizes[i][0], self->sizes[i][1] };
+        vec2 bearing = { self->bearings[i][0], self->bearings[i][1] };
 
-    vec2 size = { self->sizes[i][0], self->sizes[i][1] };
-    vec2 bearing = { self->bearings[i][0], self->bearings[i][1] };
+        info.advance = self->advances[i];
 
-    info.advance = self->advances[i];
+        glm_vec2_copy(size, info.size);
+        glm_vec2_copy(bearing, info.bearing);
 
-    glm_vec2_copy(size, info.size);
-    glm_vec2_copy(bearing, info.bearing);
-
-    info.vertex_data = malloc(16 * sizeof(float));
-    memcpy(info.vertex_data, self->vertex_data[i], 16 *
+        info.vertex_data = malloc(16 * sizeof(float));
+        memcpy(info.vertex_data, self->vertex_data[i], 16 *
             sizeof(float));
 
         info.index_data = malloc(6 * sizeof(unsigned int));

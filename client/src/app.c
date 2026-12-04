@@ -114,8 +114,9 @@ mach_app_t *mach_app_create() {
 
     /* UI object creation */
 
-    app->text_edit = mach_text_edit_create(app->test_font, 200,
-            400, true, 512, 500, 300);
+    app->text_edit = mach_text_edit_create(app->renderer,
+            app->logger, app->test_font, 200, 400,
+            true, 512, 500, 300);
 
     app->tbheader = mach_table_header_create(app->logger,
             app->renderer);

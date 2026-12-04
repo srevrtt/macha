@@ -2,7 +2,7 @@
 #define KEYCODES_H
 
 #define MACH_KC_ENTER 0x0A
-
+#define MACH_KC_BACKSPACE 0x7F
 
 /* use when there isn't an ASCII-equivalent to a key press (e.g. left arrow) */
 typedef enum {

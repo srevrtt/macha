@@ -3,12 +3,19 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "include/renderer.h"
+#include "include/rectangle.h"
+#include "include/font.h"
 #include "include/text.h"
 #include "include/text_edit.h"
 
 #include <cglm/cglm.h>
 
+#define CURSOR_UI_PADDING_X 7
+
 struct mach_text_edit_t {
+    mach_font_info_t font_info;
+
     int x;
     int y;
     int w;
@@ -22,14 +29,19 @@ struct mach_text_edit_t {
     char **lines_text;
     int *text_len;
 
+    ivec2 cursor_pos;
+    mach_rectangle_t *cursor;
+
     int num_lines;
     int current_line;
     int lines_size;
 };
 
-mach_text_edit_t *mach_text_edit_create(mach_font_t *font, int x, int y,
-        int multi_line, int max_text_len, int w, int h) {
+mach_text_edit_t *mach_text_edit_create(mach_renderer_t *renderer,
+        mach_logger_t *logger, mach_font_t *font, int x, int y, int multi_line,
+        int max_text_len, int w, int h) {
     mach_text_edit_t *self = malloc(sizeof(mach_text_edit_t));
+    self->font_info = mach_font_get_info(font);
 
     self->x = x;
     self->y = y;
@@ -59,6 +71,13 @@ mach_text_edit_t *mach_text_edit_create(mach_font_t *font, int x, int y,
     self->text_len = malloc(self->lines_size * sizeof(int));
     self->text_len[0] = 0;
 
+    /* create the cursor rectangle */
+    ivec2 cursor_pos = { x - CURSOR_UI_PADDING_X, y -
+        (self->font_info.max_glyph_height) };
+    self->cursor = mach_rectangle_create(cursor_pos[0], cursor_pos[1],
+            4, 40, 0, 0xFFFFFF);
+    mach_renderer_add_rect(renderer, logger, self->cursor);
+
     return self;
 }
 
@@ -68,7 +87,7 @@ void mach_text_edit_on_keydown(mach_text_edit_t *self, mach_keycode_t kc,
         int current = self->current_line;
 
         /* backspace character */
-        if (c == 0x7f && self->text_len[self->current_line] > 1) {
+        if (c == MACH_KC_BACKSPACE && self->text_len[self->current_line] > 1) {
             self->text_len[current]--;
             self->lines_text[current][self->text_len[current]] = '\0';
 
