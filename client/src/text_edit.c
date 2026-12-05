@@ -11,8 +11,6 @@
 
 #include <cglm/cglm.h>
 
-#define CURSOR_UI_PADDING_X 7
-
 struct mach_text_edit_t {
     mach_font_info_t font_info;
 
@@ -31,6 +29,8 @@ struct mach_text_edit_t {
 
     ivec2 cursor_pos;
     mach_rectangle_t *cursor;
+    mach_text_size_t current_text_size;
+    bool text_update_queue;
 
     int num_lines;
     int current_line;
@@ -51,6 +51,7 @@ mach_text_edit_t *mach_text_edit_create(mach_renderer_t *renderer,
 
     self->multi_line = multi_line;
     self->selected = true;
+    self->text_update_queue = false;
 
     self->text_len = 0;
     self->num_lines = 1;
@@ -72,10 +73,9 @@ mach_text_edit_t *mach_text_edit_create(mach_renderer_t *renderer,
     self->text_len[0] = 0;
 
     /* create the cursor rectangle */
-    ivec2 cursor_pos = { x - CURSOR_UI_PADDING_X, y -
-        (self->font_info.max_glyph_height) };
+    ivec2 cursor_pos = { x, y + 2 - self->font_info.max_glyph_height };
     self->cursor = mach_rectangle_create(cursor_pos[0], cursor_pos[1],
-            4, 40, 0, 0xFFFFFF);
+            3, self->font_info.max_glyph_height + 4, 0, 0xFFFFFF);
     mach_renderer_add_rect(renderer, logger, self->cursor);
 
     return self;
@@ -87,12 +87,16 @@ void mach_text_edit_on_keydown(mach_text_edit_t *self, mach_keycode_t kc,
         int current = self->current_line;
 
         /* backspace character */
-        if (c == MACH_KC_BACKSPACE && self->text_len[self->current_line] > 1) {
+        if (c == MACH_KC_BACKSPACE) {
+            if (self->text_len[current] == 0) return;
+
             self->text_len[current]--;
             self->lines_text[current][self->text_len[current]] = '\0';
 
-            mach_text_change(self->lines[0],
+            mach_text_change(self->lines[current],
                     self->lines_text[current]);
+            self->text_update_queue = true;
+
             return;
         }
 
@@ -120,13 +124,25 @@ void mach_text_edit_on_keydown(mach_text_edit_t *self, mach_keycode_t kc,
             self->lines_text[current][self->text_len[current]] = '\0';
         }
 
-        mach_text_change(self->lines[0],
+        mach_text_change(self->lines[current],
                 self->lines_text[current]);
+        self->text_update_queue = true;
     }
 }
 
 void mach_text_edit_update(mach_text_edit_t *self, mat4 projection) {
-    mach_text_render(self->lines[0], 0xDDDDDD, projection);
+    /* render the text */
+    self->current_text_size = mach_text_render(self->lines[0],
+            0xDDDDDD, projection);
+
+    /* update the cursor if requested */
+    if (self->text_update_queue) {
+        self->cursor_pos[0] = self->current_text_size.width;
+
+        mach_rectangle_transform(self->cursor, self->cursor_pos[0],
+                -1, -1, -1);
+        self->text_update_queue = false;
+    }
 }
 
 /* note: this function does allocate the text buffer passed into it, so it can

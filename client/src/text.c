@@ -30,8 +30,8 @@ static void mach_text_refresh(mach_text_t *self) {
     /* initialize the character information struct array */
     if (self->prev_info_size == 0) {
         self->info = malloc(len * sizeof(mach_char_info_t));
-    } else {
-        /* grow or shrink the array size */
+    } else if (len > 0) {
+        /* grow or shrink the array size, only if the text length is > 0 */
         void *info = realloc(self->info, len *
                 sizeof(mach_char_info_t));
 
@@ -70,6 +70,7 @@ mach_text_t *mach_text_create(mach_font_t *font, int xpos, int ypos,
 }
 
 void mach_text_change(mach_text_t *self, const char *new_text) {
+    // TODO: Only reallocate memory when needed
     void *tmp = realloc(self->text, strlen(new_text) + 1);
     if (!tmp) return;
 
@@ -78,7 +79,10 @@ void mach_text_change(mach_text_t *self, const char *new_text) {
     mach_text_refresh(self);
 }
 
-void mach_text_render(mach_text_t *self, unsigned int color, mat4 projection) {
+mach_text_size_t mach_text_render(mach_text_t *self, unsigned int color, mat4 projection) {
+    mach_text_size_t rendered_text_size = { self->pos[0],
+        self->pos[1] };
+
     if (strlen(self->text) > 0) {
         mach_shader_use(self->shader);
         glBindVertexArray(self->vao);
@@ -148,8 +152,13 @@ void mach_text_render(mach_text_t *self, unsigned int color, mat4 projection) {
             glDeleteBuffers(1, &vbo);
         }
 
+        rendered_text_size.width = current_x;
+        rendered_text_size.height = self->info[0].size[1];
+
         glDeleteBuffers(1, &ebo);
     }
+
+    return rendered_text_size;
 }
 
 
