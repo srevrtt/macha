@@ -12,7 +12,7 @@
 #include "include/text.h"
 #include "include/text_edit.h"
 
-#include "table/include/header.h"
+#include "table/include/table.h"
 
 struct mach_app_t {
     mach_logger_t *logger;
@@ -20,17 +20,22 @@ struct mach_app_t {
     mach_renderer_t *renderer;
     mach_font_lib_t *font_lib;
     mach_font_t *test_font;
-    mach_table_header_t *tbheader;
+    mach_table_t *table;
     mach_text_edit_t *text_edit;
 };
 
 /* event handling callback functions */
 void mach_app_on_keydown(char c, mach_keycode_t kc, void *userdata) {
-    mach_app_t *app = (mach_app_t*)userdata;
+    mach_app_t *app = (mach_app_t *)userdata;
     mach_text_edit_on_keydown(app->text_edit, kc, c);
 }
 
 void mach_app_on_keyup(char c, mach_keycode_t kc, void *userdata) {
+}
+
+void mach_app_on_mouseup_left(int x, int y, void *userdata) {
+    mach_app_t *app = (mach_app_t *)userdata;
+    
 }
 
 mach_app_t *mach_app_create() {
@@ -118,7 +123,7 @@ mach_app_t *mach_app_create() {
             app->logger, app->test_font, 200, 400,
             true, 512, 500, 300);
 
-    app->tbheader = mach_table_header_create(app->logger,
+    app->table = mach_table_create(app->logger,
             app->renderer, app->font_lib);
 
     mach_logger_log(app->logger, MACH_LOG_INFO,
@@ -133,7 +138,7 @@ void mach_app_run(mach_app_t *self) {
 
         /* draw the objects on the back buffer */
         mach_renderer_draw(self->renderer);
-        mach_table_header_render(self->tbheader, self->renderer);
+        mach_table_render(self->table, self->renderer);
         mach_text_edit_update(self->text_edit,
                 mach_renderer_get_projection(self->renderer));
 

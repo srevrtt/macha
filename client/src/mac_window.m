@@ -10,13 +10,12 @@
 #include "include/logger.h"
 #include "include/mac_window.h"
 
-#define MAX_KEYS_PRESSED_SIZE 64
-
 /* global variables */
 // TODO: use less of these
 static int g_macWindowShouldClose = 0;
 static void (*g_macWindowKeyDownCallback)(char, mach_keycode_t, void*) = NULL;
 static void (*g_macWindowKeyUpCallback)(char, mach_keycode_t, void*) = NULL;
+static void (*g_macWindowLeftMouseUpCallback)(int, int, void*) = NULL;
 
 /* declarations */
 @interface MachaApplication:NSApplication
@@ -113,6 +112,13 @@ static void (*g_macWindowKeyUpCallback)(char, mach_keycode_t, void*) = NULL;
     g_macWindowKeyUpCallback((char)key_char, keycode, [NSApp eventUserData]);
 }
 
+-(void)mouseUp:(NSEvent *)event {
+    NSPoint location_in_view = [self convertPoint:[event locationInWindow]
+                                         fromView:nil];
+    g_macWindowLeftMouseUpCallback((int)location_in_view.x,
+            (int)location_in_view.y, [event userData]);
+}
+
 @end
 
 /* now time for some "regular" C... */
@@ -189,6 +195,14 @@ void mach_mac_window_keyup_callback(mach_mac_window_t *window,
     if (fn) {
         [NSApp setEventUserData:userdata];
         g_macWindowKeyUpCallback = fn;
+    }
+}
+
+void mach_mac_window_left_mouse_up_callback(mach_mac_window_t *window,
+        void *userdata, void (*fn)(int, int, void *)) {
+    if (fn) {
+        [NSApp setEventUserData:userdata];
+        g_macWindowLeftMouseUpCallback = fn;
     }
 }
 

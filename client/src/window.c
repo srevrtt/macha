@@ -48,6 +48,13 @@ void mach_window_keyup_callback(mach_window_t *self, void *userdata,
 #endif
 }
 
+void mach_window_mouseup_left_callback(mach_window_t *self, void *userdata,
+        void (*fn)(int, int, void *)) {
+#if defined(__APPLE__) && defined(__MACH__)
+    mach_mac_window_left_mouse_up_callback(self->handle, userdata, fn);
+#endif
+}
+
 int mach_window_should_close(mach_window_t *self) {
     return self->should_close;
 }

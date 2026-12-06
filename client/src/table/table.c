@@ -6,12 +6,12 @@
 #include <font_lib.h>
 #include <font.h>
 
-#include "include/header.h"
+#include "include/table.h"
 #include "include/cell.h"
 
 #define HEADER_UI_MARGIN 5
 
-struct mach_table_header_t {
+struct mach_table_t {
     mach_table_column_t **columns;
     mach_font_t *font;
 
@@ -22,34 +22,34 @@ struct mach_table_header_t {
     int current_x;
 };
 
-mach_table_header_t *mach_table_header_create(mach_logger_t *logger,
+mach_table_t *mach_table_create(mach_logger_t *logger,
         mach_renderer_t *renderer, mach_font_lib_t *font_lib) {
-    mach_table_header_t *header = malloc(sizeof(mach_table_header_t));
+    mach_table_t *table = malloc(sizeof(mach_table_t));
 
-    header->num_columns = 0;
-    header->columns_arr_size = 2;
-    header->columns = malloc(header->columns_arr_size * sizeof(void*));
-    header->font = mach_font_create(font_lib, logger, renderer,
+    table->num_columns = 0;
+    table->columns_arr_size = 3;
+    table->columns = malloc(table->columns_arr_size * sizeof(void*));
+    table->font = mach_font_create(font_lib, logger, renderer,
             "res/fonts/Arial.ttf", 28);
 
-    header->current_x = HEADER_UI_MARGIN;
+    table->current_x = HEADER_UI_MARGIN;
 
     /* create the default columns */
-    mach_table_header_new_column(header, "Column 1",
+    mach_table_new_column(table, "Column 1",
             MACH_TABLE_COLUMN_TYPE_TEXT, "",
             logger, renderer);
-    mach_table_header_new_column(header, "Column 2",
+    mach_table_new_column(table, "Column 2",
             MACH_TABLE_COLUMN_TYPE_TEXT, "",
             logger, renderer);
-    mach_table_header_new_column(header, "Column 3",
+    mach_table_new_column(table, "Column 3",
             MACH_TABLE_COLUMN_TYPE_TEXT, "",
             logger, renderer);
 
 
-    return header;
+    return table;
 }
 
-void mach_table_header_new_column(mach_table_header_t *self,
+void mach_table_new_column(mach_table_t *self,
         const char *col_name, mach_table_column_type_t col_type,
         const char *col_formula, mach_logger_t *logger,
         mach_renderer_t *renderer) {
@@ -75,7 +75,7 @@ void mach_table_header_new_column(mach_table_header_t *self,
 }
 
 /* renders all of the text and other misc rendering items every frame */
-void mach_table_header_render(mach_table_header_t *self,
+void mach_table_render(mach_table_t *self,
         mach_renderer_t *renderer) {
     for (int col = 0; col < self->num_columns; col++) {
         mach_table_column_render(self->columns[col],
@@ -83,10 +83,11 @@ void mach_table_header_render(mach_table_header_t *self,
     }
 }
 
-void mach_table_header_destroy(mach_table_header_t *self) {
+void mach_table_destroy(mach_table_t *self) {
     if (self) {
         free(self->columns);
         free(self);
+        self = NULL;
     }
 }
 

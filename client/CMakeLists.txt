@@ -42,7 +42,7 @@ endif()
 set(SRCS
     src/table/cell.c
     src/table/column.c
-    src/table/header.c
+    src/table/table.c
     src/text_edit.c
     src/text.c
     src/font_lib.c
