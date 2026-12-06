@@ -116,7 +116,8 @@ mach_text_size_t mach_text_render(mach_text_t *self, unsigned int color, mat4 pr
             int xpos = current_x + self->info[i].bearing[0];
             int ypos = self->pos[1] - self->info[i].bearing[1];
 
-            vec3 translate = { xpos + width * 0.5f, ypos + height * 0.5f,
+            vec3 translate = { xpos + width * 0.5f, (ypos + height * 0.5f) +
+                self->info->size[1],
                 0.0f };
             vec3 scale = { width, height, 0.0f };
             glm_translate(model, translate);

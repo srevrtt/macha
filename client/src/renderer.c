@@ -10,6 +10,7 @@
 
 #include "include/shaders/rect.vert.h"
 #include "include/shaders/rect.frag.h"
+#include "utils.h"
 
 struct mach_renderer_t {
     mach_shader_t *shader;
@@ -118,7 +119,8 @@ void mach_renderer_add_rect(mach_renderer_t *self, mach_logger_t *logger,
 
 void mach_renderer_draw(mach_renderer_t *self) {
     /* first, clear the screen */
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    vec3 color = { 13/255.0f, 13/255.0f, 14/255.0f };
+    glClearColor(color[0], color[1], color[2], 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     /* then, we can use the shader program and assign our projection matrix */

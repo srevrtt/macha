@@ -206,8 +206,17 @@ mach_font_t *mach_font_create(mach_font_lib_t *lib, mach_logger_t *logger,
 }
 
 mach_font_info_t mach_font_get_info(mach_font_t *self) {
+    int max_bearing_height = 0;
+
+    for (int i = 0; i < self->char_map_len; i++) {
+        if (self->bearings[i][1] > max_bearing_height) {
+            max_bearing_height = self->bearings[i][1];
+        }
+    }
+
     return (mach_font_info_t){
-        .max_glyph_height = self->atlas_size[1]
+        .max_glyph_height = self->atlas_size[1],
+        .max_bearing_height = max_bearing_height
     };
 }
 

@@ -40,6 +40,7 @@ add_link_options(${SAN_FLAGS})
 endif()
 
 set(SRCS
+    src/table/cell.c
     src/table/column.c
     src/table/header.c
     src/text_edit.c

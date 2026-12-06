@@ -19,6 +19,7 @@ typedef struct {
 
 typedef struct {
     int max_glyph_height;
+    int max_bearing_height;
 } mach_font_info_t;
 
 mach_font_t *mach_font_create(mach_font_lib_t *lib, mach_logger_t *logger,

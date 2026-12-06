@@ -119,7 +119,7 @@ mach_app_t *mach_app_create() {
             true, 512, 500, 300);
 
     app->tbheader = mach_table_header_create(app->logger,
-            app->renderer);
+            app->renderer, app->font_lib);
 
     mach_logger_log(app->logger, MACH_LOG_INFO,
             "UI has been loaded successfully");
@@ -133,6 +133,7 @@ void mach_app_run(mach_app_t *self) {
 
         /* draw the objects on the back buffer */
         mach_renderer_draw(self->renderer);
+        mach_table_header_render(self->tbheader, self->renderer);
         mach_text_edit_update(self->text_edit,
                 mach_renderer_get_projection(self->renderer));
 
